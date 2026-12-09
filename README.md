@@ -6,6 +6,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
+[![CI](https://github.com/LaoBoSL/two-touch/actions/workflows/ci.yml/badge.svg)](https://github.com/LaoBoSL/two-touch/actions/workflows/ci.yml)
 ![3-Tier Routing](https://img.shields.io/badge/routing-3_tiers-111827?style=flat-square)
 ![Frozen Acceptance](https://img.shields.io/badge/acceptance-hook_%2B_git_locked-dc2626?style=flat-square)
 ![Pure Local](https://img.shields.io/badge/runtime-pure_local-0f766e?style=flat-square)
@@ -151,15 +152,28 @@ python3 -m pytest skills/planner/scripts/test_planner.py -q
 
 ## 30-Second Quickstart
 
-```bash
-# 1. Clone this single self-contained repository (zero submodules)
-git clone https://github.com/LaoBoSL/two-touch.git ~/two-touch
+### Option 1 — Full Suite (Recommended: global rules + 7 skills + `acceptance-guard` template)
 
-# 2. Symlink global rules & 7 core skills to your local AI coding agents (idempotent)
+```bash
+git clone https://github.com/LaoBoSL/two-touch.git ~/two-touch
 ~/two-touch/install.sh
 ```
 
 [`install.sh`](install.sh) links [`rules/AGENTS.md`](rules/AGENTS.md) and the 7 built-in skills under [`skills/`](skills) to `~/.agents/skills`, Claude Code, Pi, and any installed local CLI agents (Devin, Codex, Grok, Qoder CLI, Gemini CLI, ZCode, Copilot). Existing regular rule files are automatically backed up as `*.bak-<timestamp>`.
+
+### Option 2 — Universal `npx skills` CLI (Claude Code, Cursor, Codex, Pi, Gemini, etc.)
+
+```bash
+npx skills add LaoBoSL/two-touch
+```
+
+### Option 3 — Claude Code Plugin Marketplace
+
+```text
+/plugin install two-touch --marketplace LaoBoSL/two-touch
+```
+
+*(On older Claude Code builds, register the marketplace first: `/plugin marketplace add LaoBoSL/two-touch` then `/plugin install two-touch@two-touch`.)*
 
 **Optional model overrides** (so you never hardcode provider gateways into skills):
 
@@ -189,6 +203,8 @@ export TWO_TOUCH_REVIEWER_MODEL=...         # optional reviewer model
 
 ```text
 two-touch/
+├── .claude-plugin/                # Claude Code plugin & marketplace manifests + icon
+├── .github/workflows/ci.yml       # Automated pytest, hook, and installer CI
 ├── README.md                      # English documentation (main)
 ├── README.zh-CN.md                # 简体中文文档
 ├── WORKFLOW.md                    # Architecture blueprint: 3 layers, entry points, roles, state layout

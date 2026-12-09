@@ -6,6 +6,7 @@
 
 [English](README.md) | 简体中文
 
+[![CI](https://github.com/LaoBoSL/two-touch/actions/workflows/ci.yml/badge.svg)](https://github.com/LaoBoSL/two-touch/actions/workflows/ci.yml)
 ![3-Tier Routing](https://img.shields.io/badge/routing-3_tiers-111827?style=flat-square)
 ![Frozen Acceptance](https://img.shields.io/badge/acceptance-hook_%2B_git_locked-dc2626?style=flat-square)
 ![Pure Local](https://img.shields.io/badge/runtime-pure_local-0f766e?style=flat-square)
@@ -151,15 +152,28 @@ python3 -m pytest skills/planner/scripts/test_planner.py -q
 
 ## 30 秒上手
 
-```bash
-# 1. 克隆本仓库（零子模块，单仓即用）
-git clone https://github.com/LaoBoSL/two-touch.git ~/two-touch
+### 方式一：完整套件（推荐：含全局规则 + 7 个核心技能 + `acceptance-guard` 守卫模板）
 
-# 2. 一键链接全局规则与 7 个核心技能到本机 Agent（幂等，自动备份既有普通文件并清死链）
+```bash
+git clone https://github.com/LaoBoSL/two-touch.git ~/two-touch
 ~/two-touch/install.sh
 ```
 
 [`install.sh`](install.sh) 将唯一全局规则 [`rules/AGENTS.md`](rules/AGENTS.md) 与 [`skills/`](skills) 下的 7 个内置技能软链至 `~/.agents/skills`、Claude Code、Pi 以及本机已安装的 CLI Agent（Devin / Codex / Grok / Qoder CLI / Gemini CLI / ZCode / Copilot）。
+
+### 方式二：通用 `npx skills` CLI（支持 Claude Code / Cursor / Codex / Pi / Gemini 等）
+
+```bash
+npx skills add LaoBoSL/two-touch
+```
+
+### 方式三：Claude Code 原生插件市场
+
+```text
+/plugin install two-touch --marketplace LaoBoSL/two-touch
+```
+
+*（如使用较早版本的 Claude Code，可分两步执行：`/plugin marketplace add LaoBoSL/two-touch` 后再 `/plugin install two-touch@two-touch`。）*
 
 **可选环境变量（解耦默认执行/审查模型，按需配置）：**
 
@@ -189,6 +203,8 @@ export TWO_TOUCH_REVIEWER_MODEL=...         # 可选：指定验货模型
 
 ```text
 two-touch/
+├── .claude-plugin/                # Claude Code 插件与市场清单及图标
+├── .github/workflows/ci.yml       # 自动化 CI（pytest、Hook 守卫、安装器幂等校验）
 ├── README.md                      # 英文主文档
 ├── README.zh-CN.md                # 简体中文文档
 ├── WORKFLOW.md                    # 架构蓝图：三层结构、入口、角色与状态落盘契约

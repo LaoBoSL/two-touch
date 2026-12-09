@@ -1,0 +1,19 @@
+{
+  "name": "two-touch",
+  "version": "0.1.0",
+  "description": "Local-first AI coding workflow that budgets human attention to at most two touches — freeze black-box tests first, let deterministic scripts gate the rest.",
+  "author": {
+    "name": "Bryan",
+    "url": "https://github.com/LaoBoSL"
+  },
+  "homepage": "https://github.com/LaoBoSL/two-touch",
+  "repository": "https://github.com/LaoBoSL/two-touch",
+  "license": "MIT",
+  "keywords": [
+    "workflow",
+    "tdd",
+    "acceptance-testing",
+    "coding-agent",
+    "guardrails"
+  ]
+}

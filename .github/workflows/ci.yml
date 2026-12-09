@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install pytest
+        run: python3 -m pip install pytest
+
+      - name: Run planner.py unit tests
+        run: python3 -m pytest skills/planner/scripts/test_planner.py -v
+
+      - name: Verify acceptance-guard PreToolUse hook
+        run: |
+          set -euo pipefail
+          HOOK="./templates/acceptance-guard/.claude/hooks/protect-acceptance.sh"
+          TMP_PROJ="$(mktemp -d)"
+
+          OUT_DENY="$(printf '{"tool_name":"Write","tool_input":{"file_path":"acceptance/test_a.py"}}' | CLAUDE_PROJECT_DIR="$TMP_PROJ" "$HOOK")"
+          echo "$OUT_DENY" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null
+
+          OUT_ALLOW="$(printf '{"tool_name":"Write","tool_input":{"file_path":"acceptance/test_a.py"}}' | ACCEPTANCE_UNLOCK=1 CLAUDE_PROJECT_DIR="$TMP_PROJ" "$HOOK")"
+          test -z "$OUT_ALLOW"
+
+          rm -rf "$TMP_PROJ"
+
+      - name: Verify install.sh idempotency in sandbox HOME
+        run: |
+          set -euo pipefail
+          TMP_HOME="$(mktemp -d)"
+          HOME="$TMP_HOME" ./install.sh
+          HOME="$TMP_HOME" ./install.sh
+          test -L "$TMP_HOME/.claude/CLAUDE.md"
+          test -f "$TMP_HOME/.agents/skills/planner/scripts/planner.py"
+          for s in acceptance-tests epic feature grilling handoff implement planner; do
+            test -L "$TMP_HOME/.claude/skills/$s"
+          done
+          rm -rf "$TMP_HOME"

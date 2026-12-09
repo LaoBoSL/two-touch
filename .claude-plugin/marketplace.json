@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "two-touch",
+  "description": "Local-first AI coding workflow with physically frozen acceptance tests and deterministic script gates.",
+  "owner": {
+    "name": "Bryan",
+    "url": "https://github.com/LaoBoSL"
+  },
+  "plugins": [
+    {
+      "name": "two-touch",
+      "description": "Budget human attention to at most two touches: freeze black-box tests first, let deterministic scripts gate the rest.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}
