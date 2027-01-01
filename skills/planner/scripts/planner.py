@@ -5,6 +5,7 @@
 只用标准库，兼容 Python 3.9。状态只写 manifest.json，不调用模型。
 """
 import argparse, datetime, hashlib, json, os, re, shlex, subprocess, sys, tempfile, uuid
+from graphlib import CycleError, TopologicalSorter
 
 TOP_STATUS = {"TODO", "IN_PROGRESS", "BLOCKED", "COMPLETED"}
 TICKET_STATUS = {"TODO", "IN_PROGRESS", "DONE", "BLOCKED"}
@@ -128,7 +129,13 @@ def lint(m, d):
     if not isinstance(ts, list) or not ts or not all(isinstance(t, dict) for t in ts):
         return errs + ["tickets 必须是非空对象数组"]
     ids = [t.get("id") for t in ts]
-    errs += ["工单 id 重复：%r" % i for i in sorted({x for x in ids if ids.count(x) > 1}, key=str)]
+    known = {x for x in ids if isinstance(x, str)}
+    if len(known) != len(ids):
+        errs += ["工单 id 重复：%r" % i for i in sorted({x for x in ids if ids.count(x) > 1}, key=str)]
+
+    def missing(x):
+        return x not in known if isinstance(x, str) else x not in ids
+
     for t in ts:
         tid, f = t.get("id"), str(t.get("file") or "")
         errs += ["%s: 未知字段 %s（自由内容放 notes）" % (tid, k) for k in sorted(set(t) - TICKET_KEYS)]
@@ -138,7 +145,7 @@ def lint(m, d):
         if os.path.basename(f) != "%s.md" % tid or not os.path.isfile(os.path.join(root, f)):
             errs.append("%s: file=%r 不存在或文件名与 id 不同源" % (tid, f))
         deps = t.get("blocked_by") if isinstance(t.get("blocked_by"), list) else [None]
-        errs += ["%s: blocked_by 悬空引用 %r" % (tid, b) for b in deps if b not in ids]
+        errs += ["%s: blocked_by 悬空引用 %r" % (tid, b) for b in deps if missing(b)]
         if not isinstance(t.get("retries"), int):
             errs.append("%s: retries 必须是整数" % tid)
         v = t.get("verify")
@@ -148,10 +155,17 @@ def lint(m, d):
             errs.append("%s: 标了 DONE 但没有全绿的 verified 记录" % tid)
     issues = os.path.join(d, "issues")
     errs += ["issues/%s 没有对应的 manifest 记录" % n for n in sorted(os.listdir(issues))
-             if os.path.isdir(issues) and n.endswith(".md") and n[:-3] not in ids]
+             if os.path.isdir(issues) and n.endswith(".md") and n[:-3] not in known]
     done, left = set(), [t for t in ts if isinstance(t.get("blocked_by"), list)]
+    if not errs and len(known) == len(ids):
+        try:
+            TopologicalSorter({t.get("id"): t["blocked_by"] for t in ts}).prepare()
+        except CycleError:
+            pass  # 保留原有诊断，按工单顺序列出环和受阻的下游。
+        else:
+            left = []
     while left:  # 逐层剥掉可开工的；剥不动就是成环
-        ready = [t for t in left if all(b in done or b not in ids for b in t["blocked_by"])]
+        ready = [t for t in left if all(b in done or missing(b) for b in t["blocked_by"])]
         if not ready:
             errs.append("依赖成环：%s" % ", ".join(str(t.get("id")) for t in left))
             break
@@ -165,7 +179,7 @@ def lint(m, d):
         if not isinstance(a_, dict) or not a_.get("text") or not isinstance(cover, list) or not cover:
             errs.append("acceptance[%d] 缺 text 或没有任何工单覆盖（Spec 缺口）" % i)
         else:
-            errs += ["acceptance[%d] 引用了不存在的工单 %r" % (i, x) for x in cover if x not in ids]
+            errs += ["acceptance[%d] 引用了不存在的工单 %r" % (i, x) for x in cover if missing(x)]
     if m.get("status") == "COMPLETED" and any(t.get("status") != "DONE" for t in ts):
         errs.append("顶层 COMPLETED 但仍有未 DONE 的工单")
     return errs

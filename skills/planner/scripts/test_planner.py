@@ -74,6 +74,23 @@ def test_lint_ok_and_frontier(repo):
     assert "NEXT 01-a" in r.stdout and "NEXT 02-b" not in r.stdout
 
 
+def test_dependency_diagnostics_preserve_order(repo):
+    _, d = repo
+    m = manifest(tickets=[ticket("02-b", ["01-a"]), ticket("01-a", ["01-a"])])
+    write(d, m)
+    result = run("next", d)
+    assert result.returncode == 3
+    assert result.stderr.splitlines()[1:] == ["- 依赖成环：02-b, 01-a"]
+
+    m["tickets"].append(ticket("01-a", ["missing"]))
+    write(d, m)
+    result = run("next", d)
+    assert result.returncode == 3
+    assert result.stderr.splitlines()[1:] == [
+        "- 工单 id 重复：'01-a'", "- 01-a: blocked_by 悬空引用 'missing'",
+    ]
+
+
 @pytest.mark.parametrize("mutate,expect", [
     (lambda m: m.update(status="DONE"), "顶层 status"),
     (lambda m: m["tickets"][0].update(status="CANCELLED"), "01-a: status"),
